@@ -115,6 +115,11 @@ async function fixturePage(initial,options={}){
   const shaped=options.serverShaped?await serverShaped(options.serverShaped.user):null;
   const fixture={me:initial,posts:[],auth:0,meGets:0,heldMe:{},redeems:[],release:()=>release?.(),releaseMe:(n,body,status)=>fixture.heldMe[n]({body,status}),shaped};
   const opened=await openPage({...options,waitUntil:hold||options.holdMe?'load':'networkidle',setup:async page=>{
+    if (options.pauseIdentityClock) {
+      const now = Date.now();
+      await page.clock.install({time: now});
+      await page.clock.pauseAt(now + 60_000);
+    }
     await page.route('**/api/me',async route=>{if(route.request().method()!=='GET')return route.continue();const n=++fixture.meGets;
       if(n<=(options.holdMe||0)){const answer=await new Promise(resolveMe=>{fixture.heldMe[n]=resolveMe;});return route.fulfill({status:answer.status||200,json:answer.body});}
       return route.fulfill({json:fixture.me});});
@@ -324,7 +329,10 @@ const arrived=async(page,fixture,n,within=8000)=>{for(const until=Date.now()+wit
 const visibleReturn=page=>page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
 const named=(displayName,extra={})=>meFixture({user:{...player,displayName},...extra});
 async function heldBootstrap(options={}){
-  const opened=await fixturePage(meFixture(),{serverShaped:options.shaped===false?undefined:{user:true},holdMe:2,hash:options.hash});
+  const opened=await fixturePage(meFixture(),{
+    serverShaped:options.shaped===false?undefined:{user:true},
+    holdMe:2,hash:options.hash,pauseIdentityClock:options.pauseIdentityClock,
+  });
   const {page,fixture}=opened;await arrived(page,fixture,1);
   const match=fixture.shaped?await fixture.shaped.create({ranked:true}):null;
   for(let i=0;i<(options.returns||1);i++)await visibleReturn(page);
@@ -441,11 +449,13 @@ async function coldGuestScenario({browserCookies}){
 test('fixture (real handler, BROWSER cookies: Chromium applies the handler\'s Set-Cookie and supplies the Cookie header): a cold guest who returns to the tab during the first /api/me keeps one session and starts an ordinary unranked game',real,()=>coldGuestScenario({browserCookies:true}));
 test('fixture (real handler, MODELLED cookie jar owned by the test, not browser cookie evidence): the same cold-guest ordering keeps one session and starts an ordinary unranked game',real,()=>coldGuestScenario({browserCookies:false}));
 // Identity read deadline (10 s, only the read-only /api/me GET). A stalled read fails, it never leaves a later refresh blocked, and startup still waits for an accepted identity.
-// Offline fixture evidence: /api/me is a route that is never answered; /api/matches is the real Worker handler. The two cases each wait out the real 10 s deadline.
-const DEADLINE_WAIT=20000;
+// The clock pauses before navigation so only the test advances the original, unanswered read.
+const IDENTITY_DEADLINE_MS = 10_000;
 test('fixture (server-shaped): a stalled first identity read times out, and startup follows the queued read and still waits for an accepted identity',real,async()=>{
-  const boot=await heldBootstrap(),{page,fixture,match}=boot;
-  await arrived(page,fixture,2,DEADLINE_WAIT);// request 1 is never answered; the deadline fails it and the queued read goes out
+  const boot=await heldBootstrap({pauseIdentityClock:true}),{page,fixture,match}=boot;
+  await page.clock.fastForward(IDENTITY_DEADLINE_MS);
+  await arrived(page,fixture,2);
+  await page.clock.resume();
   await page.waitForTimeout(400);
   assert.equal(fixture.shaped.log.length,0,'nothing was read or created before an identity was accepted');assert.equal(fixture.posts.length,0);
   assert.equal(await page.locator('#identity').textContent(),'Guest','the stalled read installed nothing');
@@ -453,8 +463,14 @@ test('fixture (server-shaped): a stalled first identity read times out, and star
   await assertResumedOnce(boot);assert.equal(fixture.meGets,2);await boot.context.close();fixture.shaped.close();
 });
 test('fixture: a stalled identity read with nothing queued says the status is unknown, continues in local practice, and a later refresh still goes out',real,async()=>{
-  const {page,context,fixture,errors}=await fixturePage(meFixture(),{holdMe:1});// read 1 is never answered, later reads are
-  for(const until=Date.now()+DEADLINE_WAIT;!(await ranked(page)).note.includes('status is unknown');){if(Date.now()>until)throw new Error('the deadline never produced the unknown state');await page.waitForTimeout(100);}
+  const {page,context,fixture,errors}=await fixturePage(meFixture(),{holdMe:1,pauseIdentityClock:true});
+  await arrived(page,fixture,1);
+  await page.clock.fastForward(IDENTITY_DEADLINE_MS);
+  for (const until = Date.now() + 8000; !(await ranked(page)).note.includes('status is unknown');) {
+    if (Date.now() > until) throw new Error('the deadline never produced the unknown state');
+    await page.waitForTimeout(50);
+  }
+  await page.clock.resume();
   let state=await ranked(page);assert.equal(state.ariaDisabled,'true');assert.equal(state.action,'Check again');assert.doesNotMatch(state.note,/no Jev connection/,'a failed read is not reported as a missing Jev key');
   assert.equal(fixture.meGets,1);assert.equal(await page.locator('#verification-badge').textContent(),'LOCAL PRACTICE');assert.equal(await page.locator('#turn-label').textContent(),'Your turn','a local game started')
   assert.ok(await columnsEnabled(page)>0,'local practice is playable');assert.equal(fixture.posts.length,0,'no server game was requested on an unknown identity');
