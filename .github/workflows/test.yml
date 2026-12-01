@@ -16,7 +16,7 @@ jobs:
       - run: npm test
       - run: node bench/run.mjs --pairs 3 --seed 42 --out /tmp/c4-bench
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
