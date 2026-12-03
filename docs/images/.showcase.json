@@ -1,0 +1,141 @@
+{
+ "evidence": {
+  "config_sha256": "06c33ba1e49aafdf8cd56813a9b1ac3c193bba6dc7d026f9adc9e6a12b142214",
+  "inputs": {
+   "description": "Connect Four vs Jev: server-authoritative matches, Discord identity, community leaderboards and analytics.",
+   "icon_sha256": "0da1572eecf80366d01a177ff61b082bf66d93a6a65cfcc57c80fb30937f93b2",
+   "language": "JavaScript",
+   "license": "MIT",
+   "override_sha256": null,
+   "owner": "jevplay-games",
+   "repo": "jev-connect-four",
+   "topics": [
+    "browser-game",
+    "cloudflare-workers",
+    "connect-four",
+    "javascript",
+    "jev",
+    "typesafe"
+   ],
+   "type": "game",
+   "visibility": "public"
+  },
+  "missing": [
+   "generation:docs/images/banner.png",
+   "generation:docs/images/card.svg",
+   "staged:docs/images/banner.png",
+   "staged:docs/images/card.svg"
+  ],
+  "outputs": {
+   "README.md": {
+    "sha256": "b007cd3fba412cc54edcee3e0c6a986cea5d7810770ea05c28b3d7a62b040f71"
+   },
+   "assets/banner.png": {
+    "sha256": "2d8f62d413b8224ee4480be4984df55334ca520ffc1ccb9a6cf82eaa8772f14e"
+   },
+   "docs/images/banner.png": {
+    "sha256": "6c1c4d6220a08ae28263af371c14a70bbb901e8b6011dc436d04a95035d7b7e5"
+   },
+   "docs/images/card.svg": {
+    "sha256": "41220251bd0b4dbfcb2d6398d0d3a756264284b674289b5766090920b6b5bfc9"
+   },
+   "docs/previews/desktop.png": {
+    "sha256": "cfa95cc9e81f7bcfc2ffd0a1ad38a8f67be570c41bbf64f21227a49aaeeb08ee"
+   }
+  },
+  "pending_jobs": false,
+  "scope": "recorded-outputs",
+  "version": 1
+ },
+ "outputs": {
+  "banner.png": {
+   "bytes": 40928,
+   "chips": [
+    {
+     "box": [
+      520,
+      257.9,
+      99.5,
+      38
+     ],
+     "kind": "key",
+     "source": "cli",
+     "text": "Node.js"
+    },
+    {
+     "box": [
+      631.5,
+      257.9,
+      80.1,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "Tests"
+    },
+    {
+     "box": [
+      723.6,
+      257.9,
+      147.3,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "CI workflows"
+    }
+   ],
+   "fingerprint": "5ca70fb959a63e1a2678b0366399ce8b67d0b23dd2143db04b8807e8d8dc0af4",
+   "icon_source": "family-wordmark",
+   "px": [
+    1280,
+    360
+   ],
+   "repository_id": 1380948075,
+   "scale": 1,
+   "sha256": "6c1c4d6220a08ae28263af371c14a70bbb901e8b6011dc436d04a95035d7b7e5",
+   "staged_description": {
+    "live_description_sha256": "df7cf0c9e769ea792fa106fe0d913751c53814a1a1fde1762ec37b153353008a",
+    "sha256": "6d905d0c2013fa9159e0826595e2599c2725bb56d51db3db98ab121931e63f8e",
+    "text": "Choice Four: play a browser four-in-a-row game against Jev at jevplay.games."
+   }
+  },
+  "card.svg": {
+   "bytes": 15299,
+   "fingerprint": "77a3c1c5865a1a2798aceecab6c5fa98fa20d5e0df85236d212756121bc92289",
+   "repository_id": 1380948075,
+   "sha256": "41220251bd0b4dbfcb2d6398d0d3a756264284b674289b5766090920b6b5bfc9",
+   "staged_description": {
+    "live_description_sha256": "df7cf0c9e769ea792fa106fe0d913751c53814a1a1fde1762ec37b153353008a",
+    "sha256": "6d905d0c2013fa9159e0826595e2599c2725bb56d51db3db98ab121931e63f8e",
+    "text": "Choice Four: play a browser four-in-a-row game against Jev at jevplay.games."
+   }
+  }
+ },
+ "provenance": {
+  "fingerprint": "561167e64d73ab583af0ee7592dc52db43445c13212e9c59243d90150783b181",
+  "first_run_at": "2026-12-03T01:59:39Z",
+  "last_changed_at": "2026-12-03T02:01:20Z",
+  "last_run_at": "2026-12-03T02:01:20Z",
+  "publisher": "CompleteTech LLC",
+  "run_count": 2,
+  "skill": "github-showcase-skill",
+  "skill_url": "https://github.com/CompleteTech-Skills/github-showcase-skill",
+  "skill_version": "1.0.0",
+  "standard": "ct-std-v1",
+  "surfaces": [
+   "README.md",
+   "assets/banner.png",
+   "docs/images/banner.png",
+   "docs/images/card.svg",
+   "docs/previews/desktop.png"
+  ],
+  "target": {
+   "id": "jevplay-games/jev-connect-four",
+   "kind": "repo"
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}
