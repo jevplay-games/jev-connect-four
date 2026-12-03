@@ -19,7 +19,7 @@
 ![Play: choice-four.jevplay.games](https://img.shields.io/badge/Play-choice--four.jevplay.games-F386A1?style=flat-square&labelColor=1E1E1E)
 ![Node: 22.16+](https://img.shields.io/badge/Node-22.16%2B-E551BA?style=flat-square&labelColor=1E1E1E)
 ![Runtime deps: 0](https://img.shields.io/badge/Runtime%20deps-0-F386A1?style=flat-square&labelColor=1E1E1E)
-![License: MIT](https://img.shields.io/badge/License-MIT-F386A1?style=flat-square&labelColor=1E1E1E)
+![License: MIT](https://img.shields.io/badge/License-MIT-DEDEDE?style=flat-square&labelColor=1E1E1E)
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Included](#included) · [Analytics](#analytics) · [Tests and tools](#tests-and-tools) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
