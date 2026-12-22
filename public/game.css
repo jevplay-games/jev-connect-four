@@ -31,7 +31,8 @@
 .ranked-help{font-size:var(--fs-xs);color:var(--muted);margin:var(--s3) 0 0}
 @media(max-height:560px) and (orientation:landscape){.ranked-help{margin:var(--s1) 0 0;font-size:var(--fs-2xs);line-height:1.35}}
 /* Play | Reports. The header shows the same pair from 900px, and the menu always has it. */
-.view-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);background:var(--paper)}
+/* brand.css puts the game first on small screens (order:-1); the tabs stay above it. */
+.view-tabs{order:-2;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);background:var(--paper)}
 .view-tabs button,.report-tabs button{min-height:var(--tap);border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);font-family:var(--font-pixel);font-size:var(--fs-md,var(--fs-sm));--focus-offset:-3px}
 .view-tabs button.active,.report-tabs button.selected{background:var(--ink);color:var(--paper)}
 @media(max-height:560px),(min-width:900px){.view-tabs{display:none}}

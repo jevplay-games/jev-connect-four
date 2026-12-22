@@ -76,7 +76,8 @@ test('Reports is its own view, fits a phone and gives the same game back',async(
   for(const width of [390,1280]){
     const {page,context,errors}=await openPage({width,height:844});await page.locator('#new-game').click();await page.locator('.column-button[data-column="3"]').click();
     await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');
-    const reports=page.locator('[data-page="reports"]:visible');assert.equal(await reports.count(),1,`one visible Reports control at ${width}px`);await reports.click();
+    const reports=page.locator('[data-page="reports"]:visible');assert.equal(await reports.count(),1,`one visible Reports control at ${width}px`);
+    await page.evaluate(()=>scrollTo(0,0));const board=await page.locator('#board').boundingBox();assert.ok((await reports.boundingBox()).y<board.y,'Reports sits above the board');assert.ok(board.y+board.height<=844,`the whole board shows at once at ${width}px`);await page.evaluate(()=>scrollTo(0,0));await reports.click();
     assert.equal(await page.locator('#board').isVisible(),false);await page.keyboard.press('4');
     await page.locator('#tab-record').focus();for(const id of ['community','matches','decisions','log']){await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.id),`tab-${id}`);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${id} fits ${width}px`);}
     await page.waitForFunction(()=>document.querySelectorAll('#log-turns li').length===2);await page.locator('#log-turns button').nth(1).click();assert.match(await page.locator('#log-detail').innerText(),/Jev was not involved/);
