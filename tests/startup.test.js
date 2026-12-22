@@ -48,6 +48,36 @@ test('a start whose answer was lost rejoins the match it created',async t=>{
   const page=await v.open();await playable(page);
   assert.equal(page.text('verification-badge'),'SERVER PRACTICE');assert.equal((await v.matches()).length,1);await dropsOne(page);
 });
+// The match is committed, then the page gets something other than the server's 201.
+const HIDDEN={'JSON 500':()=>Response.json({error:'INTERNAL_ERROR'},{status:500}),'JSON 502':()=>Response.json({error:'BAD_GATEWAY'},{status:502}),'JSON 503':()=>Response.json({error:'UNAVAILABLE'},{status:503}),
+  'JSON 503 with a familiar code':()=>Response.json({error:'JEV_NOT_CONFIGURED'},{status:503}),'JSON 504':()=>Response.json({error:'TIMEOUT'},{status:504}),'JSON 409':()=>Response.json({error:'STALE_MATCH'},{status:409}),
+  'JSON 408':()=>Response.json({error:'TIMEOUT'},{status:408}),'HTML 524':()=>new Response('<h1>A timeout occurred</h1>',{status:524}),'HTML 429':()=>new Response('<h1>Slow down</h1>',{status:429}),'unreadable 201':()=>new Response('{"id":',{status:201}),
+  'no answer':()=>{throw new TypeError('Failed to fetch');}};
+const commitsThen=(v,answer,after)=>{v.intercept=async(path,init)=>{if(path!=='/api/matches')return null;v.intercept=null;await v.serve(path,init);v.intercept=after??null;return answer();};};
+for(const [name,answer] of Object.entries(HIDDEN)) {
+  test(`a committed start answered with ${name} is rejoined, never covered by local practice`,async t=>{
+    const v=await visitor(t);commitsThen(v,answer);const page=await v.open();await playable(page);
+    assert.equal(page.text('verification-badge'),'SERVER PRACTICE');assert.equal(v.localStorage.getItem('c4-local-history'),null);
+    assert.equal(v.starts().length,1);assert.equal((await v.matches()).length,1);
+    assert.equal(v.log.filter(e=>e.path==='/api/me').length,2,'the server is asked once more');await dropsOne(page);
+  });
+  test(`a committed start answered with ${name} is left alone when the check fails too, and the next visit rejoins it`,async t=>{
+    const v=await visitor(t);commitsThen(v,answer,()=>Response.json({error:'UNAVAILABLE'},{status:503}));
+    const page=await v.open();await until(()=>/may have started your match/.test(page.text('notice'))&&!page.$('new-game').disabled,'the explanation');
+    assert.equal(v.localStorage.getItem('c4-local-history'),null);assert.equal(page.text('turn-label'),'Ready to play');
+    v.intercept=null;await playable(await v.open());assert.equal((await v.matches()).length,1);
+  });
+}
+test('a 5xx start with no match behind it becomes labeled practice once the server has said so',async t=>{
+  const v=await visitor(t);v.intercept=path=>path==='/api/matches'?Response.json({error:'UNAVAILABLE'},{status:503}):null;
+  const page=await v.open();await playable(page);assert.equal(page.text('verification-badge'),'LOCAL PRACTICE');assert.match(page.text('notice'),/^The server could not start a match\. .*local practice, not Jev/);
+});
+test('New game stays off while the server is being asked, so a second match cannot be started',async t=>{
+  const v=await visitor(t);let answer,asked=false;const held=new Promise(r=>{answer=r;});
+  commitsThen(v,HIDDEN['JSON 503'],async path=>{if(path==='/api/me'){asked=true;v.intercept=null;await held;}return null;});
+  const page=await v.open();await until(()=>asked,'the check');
+  assert.equal(page.$('new-game').disabled,true);answer();await playable(page);assert.equal((await v.matches()).length,1);
+});
 test('a start with an unknown outcome that cannot be checked is left alone',async t=>{
   const v=await visitor(t);let down=false;v.intercept=async path=>{if(path==='/api/matches')down=true;if(down)throw new TypeError('Failed to fetch');};
   const page=await v.open();await until(()=>down&&!page.$('notice').hidden&&!page.$('new-game').disabled,'the failure to be shown');await new Promise(r=>setTimeout(r,50));

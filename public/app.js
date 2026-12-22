@@ -266,6 +266,9 @@ async function init(){if(['easy','normal','hard','jev'].includes(prefs.difficult
   if(new URLSearchParams(location.search).get('auth')==='denied')notice('Discord sign-in was cancelled. Guest practice remains available.');
   await autoStart();
 }
+/* The server's own readable 4xx answers are given before a match is written: bad request, sign-in, CSRF, daily limit. Every
+   5xx, 408 (timeout), 409 (conflict, which can follow the write) and lost or unreadable answer leaves the outcome open. */
+const refusedForCertain=({status})=>status>=400&&status<500&&![408,409].includes(status);
 /* Auto-start: the board is playable as soon as the page is, with no click.
    It runs last and only when no match is in progress, so a server match resumed
    by activeMatchId and an unfinished local game restored from history both win
@@ -279,18 +282,22 @@ async function autoStart(){
   // The server holds a match for this player but the page could not read it: starting another would hide that one.
   if(!match&&identity.activeMatchId&&!continuedLocally(identity.activeMatchId)){notice(`${$('notice').textContent} Your match is still on the server. Reload the page to try again.`.trim());return;}
   $('ranked').checked=false;syncControls();
-  const expired=Boolean(match),failed=await startGame({auto:true});
+  const expired=Boolean(match),earlier=identityRun,failed=await startGame({auto:true});
   if(!failed){if(expired)notice('Your earlier match passed its 24-hour deadline and has ended. This is a new game.',true);return;}
   if(match&&match.status!=='adjudicated')return;
-  /* A refused start must not leave a board nobody can play. When the answer was lost the match may exist all the same, so
-     the server is asked first and the match rejoined. Practice starts only once the server has said there is none. */
-  if(!failed.status||failed.status===500){
-    try{await refreshIdentity();}catch{return;}
-    if(busy)return;
+  /* A refused start must not leave a board nobody can play, but an answer other than a certain refusal does not prove that
+     no match was created. Then the server is asked, with New game off so no second match can start, and the match is
+     rejoined. Practice starts only once the server has said there is none; if it cannot say, nothing is started or stored. */
+  if(!refusedForCertain(failed)){
+    setBusy(true);
+    // A deferred refresh that began after the start settled is as fresh as a new one. An older one is not.
+    try{await (identityRun&&identityRun!==earlier?identityRun:refreshIdentity());}
+    catch{notice('The server did not confirm the start and may have started your match all the same. Reload the page to check before starting another.');return;}
+    finally{setBusy(false);}
     if(identity.activeMatchId){await resumeMatch(identity.activeMatchId);return;}
   }
-  if(busy)return;
-  createLocal();notice(`${errorMessage(failed)} This board is local practice, not Jev. New game tries Jev again.`);
+  const reason=errorMessage(failed);
+  createLocal();notice(`${/^[A-Z_]+$/.test(reason)?'The server could not start a match.':reason} This board is local practice, not Jev. New game tries Jev again.`);
   renderBoard();renderDecision();await localOpponent();
 }
 init();

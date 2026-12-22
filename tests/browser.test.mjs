@@ -122,9 +122,12 @@ async function fixturePage(initial,options={}){
     }
     await page.route('**/api/me',async route=>{if(route.request().method()!=='GET')return route.continue();const n=++fixture.meGets;
       if(n<=(options.holdMe||0)){const answer=await new Promise(resolveMe=>{fixture.heldMe[n]=resolveMe;});return route.fulfill({status:answer.status||200,json:answer.body});}
-      return route.fulfill({json:fixture.me});});
+      return route.fulfill({status:fixture.meStatus||200,json:fixture.meStatus?{error:'UNAVAILABLE'}:fixture.me});});
     await page.route('**/api/context/redeem',route=>{fixture.redeems.push({csrf:route.request().headers()['x-csrf-token'],meGets:fixture.meGets});return route.fulfill({json:{requiresLogin:false}});});
     await page.route(/\/api\/matches(\/|\?|$)/,async route=>{const request=route.request(),path=new URL(request.url()).pathname;
+      if(shaped&&options.hideStart&&request.method()==='POST'&&path==='/api/matches'){// The real handler commits the match; the page is told 503.
+        fixture.posts.push(request.postDataJSON());fixture.me={...fixture.me,activeMatchId:(await shaped.create({ranked:false})).id};
+        if(options.hideStart==='and identity')fixture.meStatus=503;return route.fulfill({status:503,json:{error:'UNAVAILABLE'}});}
       if(shaped){if(request.method()==='POST'&&path==='/api/matches')fixture.posts.push(request.postDataJSON());return shaped.handle(route);}
       if(request.method()!=='POST'||path!=='/api/matches')return route.continue();
       fixture.posts.push(request.postDataJSON());if(fixture.posts.length===1&&hold)await hold;return route.fulfill({status:503,json:{error:'JEV_NOT_CONFIGURED'}});});
@@ -321,6 +324,20 @@ test('fixture (server-shaped): an ordinary unranked start succeeds for a guest a
   assert.equal(await page.locator('#turn-label').textContent(),'Your turn');assert.ok(await columnsEnabled(page)>0);
   await playsOneMove(page,shaped);
   assert.deepEqual(errors,[]);await context.close();shaped.close();
+});
+test('fixture (server-shaped): a start that was committed but answered 503 is rejoined, and is left alone while the identity check fails too',real,async()=>{
+  const stored=page=>page.evaluate(()=>localStorage.getItem('c4-local-history'));
+  const {page,context,fixture,errors}=await fixturePage(meFixture(),{serverShaped:{user:false},hideStart:true});
+  await page.waitForFunction(()=>document.getElementById('turn-label').textContent==='Your turn'&&!document.getElementById('new-game').disabled);
+  assert.equal(await page.locator('#verification-badge').textContent(),'SERVER PRACTICE');assert.equal(await stored(page),null,'no local game covers it');
+  assert.equal(fixture.posts.length,1);await playsOneMove(page,fixture.shaped);assert.deepEqual(errors,[]);await context.close();fixture.shaped.close();
+  const failing=await fixturePage(meFixture(),{serverShaped:{user:false},hideStart:'and identity'});
+  await failing.page.waitForFunction(()=>document.getElementById('notice').textContent.includes('may have started your match')&&!document.getElementById('new-game').disabled);
+  assert.equal(await stored(failing.page),null);assert.equal(failing.fixture.posts.length,1);
+  failing.fixture.meStatus=0;await failing.page.reload();
+  await failing.page.waitForFunction(()=>document.getElementById('verification-badge').textContent==='SERVER PRACTICE'&&document.getElementById('turn-label').textContent==='Your turn');
+  assert.equal(failing.fixture.posts.length,1,'the reload rejoined it without a second start');
+  assert.deepEqual(failing.errors,[]);await failing.context.close();failing.fixture.shaped.close();
 });
 // F3 (Astra c4-review-02): the first /api/me is held while the tab is returned to. /api/me is never in flight twice (a cookie-less request makes the server
 // create a session with its own Set-Cookie and CSRF token), so the second request is sent only after the first is answered, and startup waits for the newest one.
