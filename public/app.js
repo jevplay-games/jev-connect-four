@@ -122,10 +122,12 @@ function renderDecision(d=match?.lastDecision){$('analysis-body').hidden=!$('sho
 }
 function localEvent(type,payload){localExport.events.push({schemaVersion:1,matchId:match.id,seq:localExport.events.length+1,type,utcMs:Date.now(),source:'local-unverified',payload});}
 function persistLocal(){localExport.match={...localExport.match,state:match.state,actions:match.actions,status:match.status,result:match.result,adjudication:match.adjudication??null,finishedAt:match.finishedAt??null};localHistory=localHistory.filter(e=>e.match.id!==match.id);localHistory.push(localExport);localHistory=localHistory.slice(-20);store('c4-local-history',localHistory);}
-function createLocal(actions=[],humanDisc=Number($('human-disc').value)){
+// The local game that carries on an interrupted server match records which one, so a reload returns to it, not to the interrupted board.
+const continuedLocally=id=>localHistory.at(-1)?.match?.continuedFromMatchId===id;
+function createLocal(actions=[],humanDisc=Number($('human-disc').value),continuedFromMatchId){
   const state=replay(actions),id=`local-${uid()}`,difficulty=$('difficulty').value;
   match={id,local:true,state,actions:[...actions],humanDisc,difficulty,opponentVersion:`local-${POLICY_VERSION}-${difficulty}`,
-    status:state.status==='active'?'active':'completed',result:getOutcome(state,humanDisc),ranked:false,eligible:false,startedAt:Date.now(),turnReadyAt:Date.now(),lastDecision:null};
+    status:state.status==='active'?'active':'completed',result:getOutcome(state,humanDisc),ranked:false,eligible:false,startedAt:Date.now(),turnReadyAt:Date.now(),lastDecision:null,...(continuedFromMatchId?{continuedFromMatchId}:{})};
   localExport={format:'local-practice-evidence/1',match:{...match,manifest:{model:null,provider:'local',policyVersion:POLICY_VERSION,inputUsdPerMillion:0},diagnosticEvidence:'local-unverified'},events:[]};
   localEvent('match.started',{source:'local',continuedFromActions:actions.length});persistLocal();
 }
@@ -141,14 +143,14 @@ async function localOpponent(){if(!match||!isLocal()||match.state.status!=='acti
   try{const decision=await askLocal(match.state,match.difficulty);if(match?.id!==current)return;const decisionId=uid();localEvent('decision.completed',{decisionId,ply:match.state.ply+1,decision});localApply(decision.action.column,'jev',decisionId);match.lastDecision=decision;persistLocal();renderDecision();}
   catch(error){notice(error.message);}finally{setBusy(false);}
 }
-async function startGame(){if(busy)return;notice('');clearTimeout(pollTimer);
+async function startGame({auto=false}={}){if(busy)return;if(!auto)notice('');clearTimeout(pollTimer);
   if(match?.ranked&&['active','thinking'].includes(match.status)){notice('A ranked match is still active. Resume or resign it before starting another game.');return;}
   setBusy(true);
   try{if($('mode').value==='local'){createLocal();renderDecision();setBusy(false);await localOpponent();return;}
     const {data}=await api('/api/matches',{method:'POST',key:uid(),body:{gameId:GAME_ID,difficulty:$('difficulty').value,
       humanDisc:Number($('human-disc').value),ranked:rankedState().ok&&$('ranked').checked,contextId:identity.contexts[0]?.id}});
     match=data;localExport=null;store('c4-active-server-match',match.id);renderDecision();checkRemoteStatus();
-  }catch(error){notice(errorMessage(error));if(error.details?.matchId){store('c4-active-server-match',error.details.matchId);await resumeMatch(error.details.matchId);}}
+  }catch(error){notice(errorMessage(error));if(error.details?.matchId){store('c4-active-server-match',error.details.matchId);await resumeMatch(error.details.matchId);}return error;}
   finally{setBusy(false);}
 }
 async function drop(column,inputMethod='pointer'){if(busy||!match||match.status!=='active'||match.state.toMove!==match.humanDisc)return;
@@ -227,7 +229,7 @@ function inspectReplay(){replayActions=[...(match?.actions||[])];replayHumanDisc
 async function importReplay(file){if(!file)return;try{if(file.size>2e6)throw new Error('Replay file is too large.');const raw=JSON.parse(await file.text()),actions=raw.actions||raw.match?.actions;if(raw.game&&!GAME_IDS.includes(raw.game))throw new Error('This replay is for a different game.');replay(actions);replayActions=actions;replayHumanDisc=raw.humanDisc||raw.match?.humanDisc||1;$('replay-slider').max=actions.length;$('replay-slider').value=0;renderReplay();}catch(error){$('replay-status').textContent=`Invalid replay: ${error.message}`;}}
 for(const b of document.querySelectorAll('[data-page]'))b.addEventListener('click',()=>page(b.dataset.page));
 $('new-game').addEventListener('click',startGame);$('resign').addEventListener('click',resign);$('resume').addEventListener('click',()=>resumeMatch());
-$('continue-local').addEventListener('click',async()=>{const actions=[...match.actions],disc=match.humanDisc;clearTimeout(pollTimer);$('mode').value='local';createLocal(actions,disc);notice('Continued from the interrupted board as local practice. Earlier remote decisions are preserved only in the original server match.',true);syncControls();renderBoard();renderDecision();await localOpponent();});
+$('continue-local').addEventListener('click',async()=>{const {id,humanDisc:disc}=match,actions=[...match.actions];clearTimeout(pollTimer);$('mode').value='local';createLocal(actions,disc,id);notice('Continued from the interrupted board as local practice. Earlier remote decisions are preserved only in the original server match.',true);syncControls();renderBoard();renderDecision();await localOpponent();});
 for(const id of ['mode','difficulty','human-disc','ranked'])$(id).addEventListener('change',syncControls);
 $('ranked').addEventListener('click',event=>{const state=rankedState();if(!state.ok){event.preventDefault();notice(state.text,true);}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWhenIdle();});
@@ -258,14 +260,14 @@ async function init(){if(['easy','normal','hard','jev'].includes(prefs.difficult
   try{await refreshIdentity();$('mode').value=identity.jevConfigured?(prefs.mode==='local'?'local':'jev'):'local';syncControls();
     if(launch){const {data}=await api('/api/context/redeem',{method:'POST',body:{ticket:launch}});if(data.requiresLogin)notice('Community launch staged. Connect the same Discord account to verify the server and channel.',true);else{await refreshIdentity();notice('Discord community context verified for this launch.',true);}}
     else if(!identity.jevConfigured)notice('Local practice is ready. Configure the server’s TypeSafe key to enable real Jev; Discord credentials enable ranked results.',true);
-    if(identity.activeMatchId)await resumeMatch(identity.activeMatchId,{keepNotice:Boolean(launch)});
+    if(identity.activeMatchId&&!continuedLocally(identity.activeMatchId))await resumeMatch(identity.activeMatchId,{keepNotice:Boolean(launch)});
   }catch(error){notice(`Local practice is available. ${errorMessage(error)}`);}
   if(!match){const recent=localHistory.at(-1);if(recent?.match?.status==='active'){try{replay(recent.match.actions);localExport=recent;match={...recent.match,local:true,turnReadyAt:Date.now()};renderBoard();renderDecision();await localOpponent();}catch{/* Invalid local storage never affects authoritative state. */}}}
   if(new URLSearchParams(location.search).get('auth')==='denied')notice('Discord sign-in was cancelled. Guest practice remains available.');
   await autoStart();
 }
 /* Auto-start: the board is playable as soon as the page is, with no click.
-   It runs last and only when `match` is still empty, so a server match resumed
+   It runs last and only when no match is in progress, so a server match resumed
    by activeMatchId and an unfinished local game restored from history both win
    over starting a new one -- a reload rejoins, it never opens a second match.
    It never starts a ranked match: ranked has no undo and a loss on resignation,
@@ -273,8 +275,22 @@ async function init(){if(['easy','normal','hard','jev'].includes(prefs.difficult
    $('mode') is pinned to 'local' above and startGame() routes to createLocal(),
    so an auto-started game is never relabeled as Jev. */
 async function autoStart(){
-  if(match||busy)return;
+  if(busy||match&&match.status!=='adjudicated')return;
+  // The server holds a match for this player but the page could not read it: starting another would hide that one.
+  if(!match&&identity.activeMatchId&&!continuedLocally(identity.activeMatchId)){notice(`${$('notice').textContent} Your match is still on the server. Reload the page to try again.`.trim());return;}
   $('ranked').checked=false;syncControls();
-  try{await startGame();}catch(error){notice(errorMessage(error));}
+  const expired=Boolean(match),failed=await startGame({auto:true});
+  if(!failed){if(expired)notice('Your earlier match passed its 24-hour deadline and has ended. This is a new game.',true);return;}
+  if(match&&match.status!=='adjudicated')return;
+  /* A refused start must not leave a board nobody can play. When the answer was lost the match may exist all the same, so
+     the server is asked first and the match rejoined. Practice starts only once the server has said there is none. */
+  if(!failed.status||failed.status===500){
+    try{await refreshIdentity();}catch{return;}
+    if(busy)return;
+    if(identity.activeMatchId){await resumeMatch(identity.activeMatchId);return;}
+  }
+  if(busy)return;
+  createLocal();notice(`${errorMessage(failed)} This board is local practice, not Jev. New game tries Jev again.`);
+  renderBoard();renderDecision();await localOpponent();
 }
 init();
