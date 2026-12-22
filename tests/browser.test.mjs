@@ -24,7 +24,7 @@ async function openPage({width=1440,height=1100,reducedMotion='no-preference',se
     const get=name=>readFile(resolve(root,'public',name),'utf8');
     const bundle=async names=>(await Promise.all(names.map(get))).join('\n').replace(/^import .*?;\n/gm,'').replace(/\bexport (?=(?:const|function|async function|class))/g,'');
     const workerSource=await bundle(['rules.js','policy.js','fallback-worker.js']);
-    let app=await bundle(['rules.js','policy.js','analytics.js','app.js']);
+    let app=await bundle(['rules.js','policy.js','analytics.js','questions.js','jevlog.js','reports.js','app.js']);
     app=app.replace("new Worker('/fallback-worker.js',{type:'module'})",`new Worker(URL.createObjectURL(new Blob([${JSON.stringify(workerSource)}],{type:'text/javascript'})))`);
     const mock=`const memoryStore=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>memoryStore.get(k)??null,setItem:(k,v)=>memoryStore.set(k,String(v)),removeItem:k=>memoryStore.delete(k)}});
       window.fetch=async(path,init)=>{
@@ -65,12 +65,26 @@ test('mobile has no horizontal overflow and controls remain operable',async()=>{
 });
 test('analytics uses actual local observations, not invented model usage',async()=>{
   const {page,context,errors}=await openPage();await page.locator('#new-game').click();await page.locator('.column-button[data-column="3"]').click();
-  await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');await page.locator('[data-page="analytics"]').click();
+  await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');await page.locator('[data-page="reports"]:visible').first().click();await page.locator('#tab-analysis').click();
   await page.waitForFunction(()=>document.querySelector('#analytics-kpis').children.length===4);
   assert.match(await page.locator('#analytics-coverage').textContent(),/Local practice measurements/);
   assert.match(await page.locator('#audit-badge').textContent(),/NOT VERIFIED/);
   assert.equal(await page.locator('#heatmap .heat-cell').count(),42);
   assert.deepEqual(errors,[]);await page.screenshot({path:resolve(root,'test-results','analytics.png'),fullPage:true});await context.close();
+});
+test('Reports is its own view, fits a phone and gives the same game back',async()=>{
+  for(const width of [390,1280]){
+    const {page,context,errors}=await openPage({width,height:844});await page.locator('#new-game').click();await page.locator('.column-button[data-column="3"]').click();
+    await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');
+    const reports=page.locator('[data-page="reports"]:visible');assert.equal(await reports.count(),1,`one visible Reports control at ${width}px`);await reports.click();
+    assert.equal(await page.locator('#board').isVisible(),false);await page.keyboard.press('4');
+    await page.locator('#tab-record').focus();for(const id of ['community','matches','decisions','log']){await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.id),`tab-${id}`);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${id} fits ${width}px`);}
+    await page.waitForFunction(()=>document.querySelectorAll('#log-turns li').length===2);await page.locator('#log-turns button').nth(1).click();assert.match(await page.locator('#log-detail').innerText(),/Jev was not involved/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.ok((await page.locator('#tab-log').boundingBox()).height>=44);
+    await page.screenshot({path:resolve(root,'test-results',`reports-log-${width}.png`),fullPage:true});
+    await page.locator('[data-page="play"]:visible').first().click();assert.equal(await page.locator('#board').isVisible(),true);assert.equal(await page.locator('#move-count').textContent(),'02');
+    assert.deepEqual(errors,[]);await context.close();
+  }
 });
 test('replay slider reconstructs prior positions without changing match',async()=>{
   const {page,context,errors}=await openPage();await page.locator('#new-game').click();await page.locator('.column-button[data-column="1"]').click();

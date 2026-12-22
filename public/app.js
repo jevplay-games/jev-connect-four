@@ -1,6 +1,7 @@
 import {createInitialState,applyAction,getLegalActions,landingRow,replay,getOutcome,boardRows,GAME_ID,LEGACY_GAME_ID,GAME_IDS} from './rules.js';
 import {moveMetrics,heuristicUtility,POLICY_VERSION} from './policy.js';
 import {summarize,flattenEvidence,csv} from './analytics.js';
+import {initReports} from './reports.js';
 function uid(){if(crypto.randomUUID)return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const h=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);}
 const $=id=>document.getElementById(id),fmt=(n,d=1)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):'—';
 const pct=n=>Number.isFinite(n)?`${fmt(n*100,1)}%`:'—';
@@ -15,7 +16,7 @@ let busy=false,selectedColumn=3,optimistic=null,requestId=0,liveAnalysis=null,le
 let clientPerformance={longTaskCount:0,longTaskDurationMs:0,hiddenMs:0},hiddenStarted=null;
 try{new PerformanceObserver(list=>{if($('telemetry-consent').checked&&match&&!isLocal()){for(const e of list.getEntries()){clientPerformance.longTaskCount++;clientPerformance.longTaskDurationMs+=e.duration;}}}).observe({type:'longtask',buffered:false});}catch{/* Browser does not expose long-task measurements. */}
 document.addEventListener('visibilitychange',()=>{if(!$('telemetry-consent').checked||!match||isLocal())return;if(document.hidden)hiddenStarted=performance.now();else if(hiddenStarted!==null){clientPerformance.hiddenMs+=performance.now()-hiddenStarted;hiddenStarted=null;}});
-let replayActions=[],replayHumanDisc=1,localHistory=readStorage('c4-local-history',[]),currentPage='play',pollTimer=null;
+let replayActions=[],replayHumanDisc=1,localHistory=readStorage('c4-local-history',[]),currentPage='play',pollTimer=null,reports=null;
 if(!Array.isArray(localHistory))localHistory=[];
 const prefs=readStorage('c4-preferences',{}),worker=new Worker('/fallback-worker.js',{type:'module'}),workerJobs=new Map();
 worker.onmessage=({data})=>{const job=workerJobs.get(data.id);if(!job)return;workerJobs.delete(data.id);clearTimeout(job.timer);data.error?job.reject(new Error(data.error)):job.resolve(data.decision);};
@@ -29,7 +30,7 @@ async function api(path,{method='GET',body,key,signal}={}){
   if(!response.ok){const error=new Error(data.error||`Request failed (${response.status})`);error.code=data.error;error.details=data.details;error.status=response.status;throw error;}
   return {data,latency:performance.now()-start};
 }
-function errorMessage(error){const map={JEV_NOT_CONFIGURED:'Jev is not configured on this server. Local practice remains available.',DISCORD_NOT_CONFIGURED:'Discord is not configured on this server.',RATE_LIMITED:'The server usage limit was reached. Local practice remains available.',ACTIVE_RANKED_MATCH:'You have an active ranked match. Resume or resign that match before starting another.',DISCORD_LOGIN_REQUIRED:'Ranked matches need a Discord sign-in. Connect Discord, or untick Ranked match to play unranked.',CONTEXT_EXPIRED_OR_INVALID:'Community access expired. Use /play in the Discord channel to create a fresh launch.',LAUNCH_WRONG_DISCORD_USER:'Sign in with the Discord account that launched this game.',SESSION_REQUIRED:'Your session expired. Reload the page before continuing.',CSRF_REJECTED:'Your session changed. Reload the page before continuing.',STALE_MATCH:'The board changed in another request or tab. Resume to synchronize.'};return map[error.code]||error.message;}
+function errorMessage(error){const map={PLAYER_NOT_IN_SCOPE:'This player has no ranked results here.',MATCH_NOT_FOUND:'This match is not in your record.',JEV_NOT_CONFIGURED:'Jev is not configured on this server. Local practice remains available.',DISCORD_NOT_CONFIGURED:'Discord is not configured on this server.',RATE_LIMITED:'The server usage limit was reached. Local practice remains available.',ACTIVE_RANKED_MATCH:'You have an active ranked match. Resume or resign that match before starting another.',DISCORD_LOGIN_REQUIRED:'Ranked matches need a Discord sign-in. Connect Discord, or untick Ranked match to play unranked.',CONTEXT_EXPIRED_OR_INVALID:'Community access expired. Use /play in the Discord channel to create a fresh launch.',LAUNCH_WRONG_DISCORD_USER:'Sign in with the Discord account that launched this game.',SESSION_REQUIRED:'Your session expired. Reload the page before continuing.',CSRF_REJECTED:'Your session changed. Reload the page before continuing.',STALE_MATCH:'The board changed in another request or tab. Resume to synchronize.'};return map[error.code]||error.message;}
 let identityStale=false,identityRun=null,identityNext=null;
 function refreshWhenIdle(){if(busy){identityStale=true;return;}identityStale=false;refreshIdentity().catch(()=>{/* Controls keep their last known state. */});}
 function setBusy(value){busy=value;$('new-game').disabled=value;renderBoard();if(!value&&identityStale)refreshWhenIdle();}
@@ -53,7 +54,7 @@ function syncControls(){const remote=$('mode').value==='jev',box=$('ranked'),sta
   $('ranked-note').textContent=state.ok?(box.checked?`Ranked match counts toward the leaderboard: ${RANKED_RULES}.`:'Tick Ranked match before New game to play for the leaderboard. Leave it unticked for unranked Jev practice.'):state.text;
   const action=$('ranked-action');action.hidden=!state.action;action.textContent=state.action?.label||'';action.onclick=state.action?.run||null;
   savePrefs();}
-function installIdentity(data){identity=data;csrf=data.csrf;$('identity').textContent=data.user?.displayName||'Guest';$('human-name').textContent=data.user?.displayName||'You';$('login').hidden=!!data.user;$('logout').hidden=!data.user;$('login').disabled=!data.discordConfigured;$('login').title=data.discordConfigured?'Sign in with Discord':'Configure Discord client credentials on the server';$('operator-panel').hidden=!data.isAdmin;syncControls();return data;}
+function installIdentity(data){reports?.refresh();identity=data;csrf=data.csrf;$('identity').textContent=data.user?.displayName||'Guest';$('human-name').textContent=data.user?.displayName||'You';$('login').hidden=!!data.user;$('logout').hidden=!data.user;$('login').disabled=!data.discordConfigured;$('login').title=data.discordConfigured?'Sign in with Discord':'Configure Discord client credentials on the server';$('operator-panel').hidden=!data.isAdmin;syncControls();return data;}
 /* /api/me is never in flight twice. A request without a session cookie makes the server create a guest session and answer with its own Set-Cookie and CSRF token
    (sign-out and account deletion clear the cookie, so this happens again later); two overlapping cold requests make two sessions, the browser keeps whichever cookie
    lands last, and the page could hold the other session's CSRF token. So a refresh asked for while one is in flight waits for it and then sends one trailing request
@@ -70,7 +71,7 @@ async function loadIdentity(){const controller=new AbortController(),timer=setTi
   try{return installIdentity((await api('/api/me',{signal:controller.signal})).data);}
   catch(error){if(controller.signal.aborted)throw Object.assign(new Error('The server did not answer the identity check in time.'),{code:'IDENTITY_TIMEOUT'});throw error;}
   finally{clearTimeout(timer);}}
-function renderBoard(){
+function renderBoard(){reports?.matchChanged();
   const start=performance.now(),s=optimistic||match?.state||createInitialState(),humanDisc=match?.humanDisc||Number($('human-disc').value);
   const active=match?.status==='active'&&s.status==='active',myTurn=active&&s.toMove===humanDisc&&!busy&&!optimistic;
   const cols=$('column-controls');if(!cols.children.length)for(let c=0;c<7;c++){const b=make('button','column-button',String(c+1));b.type='button';b.dataset.column=c;b.addEventListener('pointerenter',()=>{selectedColumn=c;renderBoard();});b.addEventListener('focus',()=>{if(selectedColumn!==c){selectedColumn=c;renderBoard();}});b.addEventListener('click',e=>drop(c,e.pointerType==='touch'?'touch':e.detail===0?'keyboard':'pointer'));cols.append(b);}
@@ -174,8 +175,12 @@ async function resumeMatch(id=match?.id||identity.activeMatchId||readStorage('c4
 async function resign(){if(!match||busy||match.status!=='active')return;if(!confirm('Resign this match? Ranked matches record a loss.'))return;
   if(isLocal()){match.status='adjudicated';match.result='loss';match.adjudication='resigned';match.finishedAt=Date.now();localEvent('match.adjudicated',{result:'loss',adjudication:'resigned'});persistLocal();renderBoard();return;}
   setBusy(true);try{match=(await api(`/api/matches/${match.id}/commands`,{method:'POST',key:uid(),body:{type:'resign',expectedRevision:match.revision,expectedStateHash:match.stateHash}})).data;renderDecision();}catch(error){notice(errorMessage(error));}finally{setBusy(false);}}
-function page(name){currentPage=name;for(const el of document.querySelectorAll('.page')){el.hidden=el.id!==`page-${name}`;el.classList.toggle('active',!el.hidden);}for(const b of document.querySelectorAll('[data-page]'))b.classList.toggle('active',b.dataset.page===name);
-  if(name==='analytics')loadAnalytics();if(name==='leaderboard')loadLeaders();}
+/* Play and Reports are two views of one page: switching hides, never rebuilds, so the game is exactly as it was left. */
+function page(name,record=true){currentPage=name;for(const el of document.querySelectorAll('.page')){el.hidden=el.id!==`page-${name}`;el.classList.toggle('active',!el.hidden);}
+  for(const b of document.querySelectorAll('[data-page]')){const on=b.dataset.page===name;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+  $('hero').hidden=name!=='play';$('skip-link').setAttribute('href',name==='play'?'#game':'#page-reports');$('skip-link').textContent=name==='play'?'Skip to game':'Skip to reports';
+  if(record)try{history.pushState(null,'',`${location.pathname}${location.search}${name==='reports'?'#reports':''}`);}catch{/* An embedded frame may refuse history; the view still changes. */}
+  if(name==='reports')reports.show();else reports.hide();}
 function download(content,name,type='application/json'){const url=URL.createObjectURL(new Blob([content],{type})),a=make('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function currentExport(){if(!match)throw new Error('Start a match first.');if(isLocal()){persistLocal();return structuredClone(localExport);}return (await api(`/api/matches/${match.id}/export`)).data;}
 async function loadAnalytics(){try{let summary,tables=null,audit=null;
@@ -227,7 +232,11 @@ async function loadLeaders(more=false){try{const scope=$('leader-scope').value,c
 function renderReplay(){const n=Number($('replay-slider').value),state=replay(replayActions.slice(0,n));drawBoard($('replay-board'),state,replayHumanDisc);$('replay-status').textContent=`Move ${n} of ${replayActions.length} · ${state.status}`;$('replay-text').textContent=boardRows(state,3-replayHumanDisc).join('\n')+'\n\nH = human · J = opponent · . = empty';}
 function inspectReplay(){replayActions=[...(match?.actions||[])];replayHumanDisc=match?.humanDisc||1;$('replay-slider').max=replayActions.length;$('replay-slider').value=replayActions.length;renderReplay();$('replay-dialog').showModal();}
 async function importReplay(file){if(!file)return;try{if(file.size>2e6)throw new Error('Replay file is too large.');const raw=JSON.parse(await file.text()),actions=raw.actions||raw.match?.actions;if(raw.game&&!GAME_IDS.includes(raw.game))throw new Error('This replay is for a different game.');replay(actions);replayActions=actions;replayHumanDisc=raw.humanDisc||raw.match?.humanDisc||1;$('replay-slider').max=actions.length;$('replay-slider').value=0;renderReplay();}catch(error){$('replay-status').textContent=`Invalid replay: ${error.message}`;}}
+reports=initReports({api,state:()=>({backend:!identity.unknown,me:identity,match,context:identity.contexts?.[0]}),message:errorMessage,notice,download:(name,data,type)=>download(typeof data==='string'?data:JSON.stringify(data,null,2),name,type),csv,loadExport:currentExport,
+  shown:(what,scope)=>{if(what==='analysis')loadAnalytics();else{$('leader-scope').value=scope;$('leader-version').value='';loadLeaders();}}});
 for(const b of document.querySelectorAll('[data-page]'))b.addEventListener('click',()=>page(b.dataset.page));
+window.addEventListener('popstate',()=>page(location.hash==='#reports'?'reports':'play',false));
+$('open-log').addEventListener('click',()=>{page('reports');reports.showCurrent();});
 $('new-game').addEventListener('click',startGame);$('resign').addEventListener('click',resign);$('resume').addEventListener('click',()=>resumeMatch());
 $('continue-local').addEventListener('click',async()=>{const {id,humanDisc:disc}=match,actions=[...match.actions];clearTimeout(pollTimer);$('mode').value='local';createLocal(actions,disc,id);notice('Continued from the interrupted board as local practice. Earlier remote decisions are preserved only in the original server match.',true);syncControls();renderBoard();renderDecision();await localOpponent();});
 for(const id of ['mode','difficulty','human-disc','ranked'])$(id).addEventListener('change',syncControls);
@@ -252,7 +261,7 @@ document.addEventListener('keydown',event=>{if(currentPage!=='play'||document.qu
   else if((event.key==='Enter'||event.key===' ')&&(event.target.closest('#column-controls')||event.target===document.body||event.target.id==='game')){event.preventDefault();drop(selectedColumn,'keyboard');}});
 async function init(){if(['easy','normal','hard','jev'].includes(prefs.difficulty))$('difficulty').value=prefs.difficulty;$('show-analysis').checked=prefs.analysis!==false;$('telemetry-consent').checked=prefs.telemetry===true;
   const fragment=new URLSearchParams(location.hash.slice(1)),launch=fragment.get('launch');if(launch)history.replaceState(null,'',location.pathname+location.search);
-  renderBoard();renderDecision();
+  renderBoard();renderDecision();if(location.hash==='#reports')page('reports',false);
   if(new URLSearchParams(location.search).has('frame_id')){
     try{bearer=(await (await import('/activity.js')).signInWithDiscord(api)).token;}
     catch(error){notice(`Could not sign in through Discord. ${errorMessage(error)}`);}
