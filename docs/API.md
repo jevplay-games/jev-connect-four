@@ -67,3 +67,16 @@ Leaderboard parameters are `scope=world|server|channel`, `difficulty`, `humanDis
 Numerical whitelist: `renderMs`, `requestMs`, `inputDelayMs`, `longTaskCount`, `longTaskDurationMs`, `hiddenMs`, `viewportWidth`, `viewportHeight`. Values must be finite, nonnegative and at most 86,400,000. Input method is `keyboard`, `pointer` or `touch`. Unknown fields such as `score` are not stored. Duplicate IDs do not create additional reports.
 
 Error responses expose stable codes and only explicitly safe details. They do not serialize raw provider responses, credentials, SQL or arbitrary exceptions.
+
+## Reports
+
+All are `GET`, need a session and share the filters `difficulty`, `side` (1 or 2, the human's disc), `days` (7, 30, 90, 365) and `config` (`all`, `current` or an `opponentVersion`). A bad filter answers `400 INVALID_REPORT_FILTER`.
+
+| Route | Purpose |
+| --- | --- |
+| `/api/reports/record` | Own results, trend, Jev's figures and builds. Also `outcome`, `ranked` |
+| `/api/reports/matches` | Own matches as light rows with a cursor. Also `outcome`, `ranked` |
+| `/api/reports/decisions` | Opponent turns in own ended matches. Also `source`, `quality`, `confidence` (minimum percent) |
+| `/api/reports/community` | Ranked result counts for `scope` world, server or channel (the last two need `contextId`), optionally one `player` |
+
+See [Reports](REPORTS.md) for what each holds and who can read it.
