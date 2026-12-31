@@ -24,7 +24,7 @@ async function openPage({width=1440,height=1100,reducedMotion='no-preference',se
     const get=name=>readFile(resolve(root,'public',name),'utf8');
     const bundle=async names=>(await Promise.all(names.map(get))).join('\n').replace(/^import .*?;\n/gm,'').replace(/\bexport (?=(?:const|function|async function|class))/g,'');
     const workerSource=await bundle(['rules.js','policy.js','fallback-worker.js']);
-    let app=await bundle(['rules.js','policy.js','analytics.js','questions.js','jevlog.js','reports.js','app.js']);
+    let app=await bundle(['rules.js','policy.js','analytics.js','questions.js','jevlog.js','track.js','reports.js','app.js']);
     app=app.replace("new Worker('/fallback-worker.js',{type:'module'})",`new Worker(URL.createObjectURL(new Blob([${JSON.stringify(workerSource)}],{type:'text/javascript'})))`);
     const mock=`const memoryStore=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>memoryStore.get(k)??null,setItem:(k,v)=>memoryStore.set(k,String(v)),removeItem:k=>memoryStore.delete(k)}});
       window.fetch=async(path,init)=>{
@@ -32,7 +32,7 @@ async function openPage({width=1440,height=1100,reducedMotion='no-preference',se
       if(String(path).startsWith('/api/leaderboard'))return Response.json({rows:[],scope:'world',difficulty:'normal',humanDisc:1,opponentVersion:null,availableVersions:[],asOf:Date.now()});
       return Response.json({error:'OFFLINE_HARNESS'},{status:503});};`;
     const html=(await get('index.html')).replace('<script type="module" src="/app.js"></script>','')
-      .replace('<script type="module" src="/brand/brand.js"></script>','')
+      .replace('<script src="/site-tags.js"></script>','').replace('<script type="module" src="/brand/brand.js"></script>','')
       .replace('<link rel="stylesheet" href="/brand/brand.css">',`<style>${await get('brand/brand.css')}</style>`)
       .replace('<link rel="stylesheet" href="/game.css">',`<style>${await get('game.css')}</style>`);
     await page.setContent(html);await page.addScriptTag({content:mock+app});

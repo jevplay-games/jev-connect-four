@@ -11,9 +11,16 @@ import {GAME_ID,LEGACY_GAME_ID} from '../public/rules.js';
 
 // Discord shows an Activity inside its own iframe. Only a page loaded with Discord's frame_id may be framed, and only by Discord.
 export const ACTIVITY_FRAME_ANCESTORS='frame-ancestors https://discord.com https://ptb.discord.com https://canary.discord.com';
-function allowDiscordFraming(request,response) {
+// Google Tag Manager and Analytics (public/site-tags.js), for pages outside Discord only.
+function allowGoogleTags(response) {
+  const tags='https://www.googletagmanager.com',analytics='https://*.google-analytics.com';
+  response.headers.set('Content-Security-Policy',response.headers.get('Content-Security-Policy').replace("script-src 'self'",`$& ${tags}`)
+    .replace("img-src 'self' data:",`$& ${tags} ${analytics}`).replace("connect-src 'self'",`$& ${tags} ${analytics}`));
+}
+function pagePolicy(request,response) {
   const url=new URL(request.url);
-  if(url.pathname.startsWith('/api/')||!url.searchParams.has('frame_id'))return;
+  if(url.pathname.startsWith('/api/'))return;
+  if(!url.searchParams.has('frame_id')){allowGoogleTags(response);return;}
   response.headers.delete('X-Frame-Options');
   response.headers.set('Content-Security-Policy',response.headers.get('Content-Security-Policy').replace("frame-ancestors 'none'",ACTIVITY_FRAME_ANCESTORS));
 }
@@ -177,7 +184,7 @@ async function fetchHandler(request,env,ctx) {
     }
     if(env.DEV_LOCAL==='1'&&status===500)console.error('LOCAL_ERROR',error.stack);
   }
-  const secured=secureResponse(response);allowDiscordFraming(request,secured);secured.headers.set('Server-Timing',`app;dur=${(performance.now()-started).toFixed(1)}`);
+  const secured=secureResponse(response);pagePolicy(request,secured);secured.headers.set('Server-Timing',`app;dur=${(performance.now()-started).toFixed(1)}`);
   return secured;
 }
 export async function scheduledHandler(event,env) {

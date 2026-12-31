@@ -3,6 +3,7 @@
  *  function because the offline browser harness joins the page's modules into a single script. */
 import {turnLog,canFlag,buildJagged,REASON_LIMIT,CLOSED,columnName} from './jevlog.js';
 import {boardRows} from './rules.js';
+import {trackReport} from './track.js';
 
 export function initReports({api,state,message,notice,download,csv,loadExport,shown}) {
   const $=id=>document.getElementById(id);
@@ -141,7 +142,7 @@ export function initReports({api,state,message,notice,download,csv,loadExport,sh
     }catch(e){if(current()){$('matches-note').textContent=message(e);stale.add('matches');}}
   }
   async function openMatch(id,ply=null){
-    try{const {data}=await api(`/api/matches/${id}/export`);logged=data;chosen=ply?ply-1:null;evidence=null;showTab('log');$('log-title').focus();}
+    try{const {data}=await api(`/api/matches/${id}/export`);logged=data;chosen=ply?ply-1:null;evidence=null;showTab('log');$('log-title').focus();trackReport('log');}
     catch(e){notice(message(e));}
   }
 
@@ -236,7 +237,7 @@ export function initReports({api,state,message,notice,download,csv,loadExport,sh
   }
 
   // ---- Wiring ----
-  const list=[...tabs()];list.forEach((t,i)=>{t.addEventListener('click',()=>showTab(t.dataset.report));t.addEventListener('keydown',event=>{const to={ArrowRight:(i+1)%list.length,ArrowLeft:(i-1+list.length)%list.length,Home:0,End:list.length-1}[event.key];if(to===undefined)return;event.preventDefault();showTab(list[to].dataset.report,true);});});
+  const list=[...tabs()];list.forEach((t,i)=>{t.addEventListener('click',()=>{const opened=tab!==t.dataset.report;showTab(t.dataset.report);if(opened)trackReport(tab);});t.addEventListener('keydown',event=>{const to={ArrowRight:(i+1)%list.length,ArrowLeft:(i-1+list.length)%list.length,Home:0,End:list.length-1}[event.key];if(to===undefined)return;event.preventDefault();showTab(list[to].dataset.report,true);});});
   const on=(prefix,run)=>{for(const name of ['difficulty','side','config','days','outcome','ranked','source','quality','confidence'])$(`${prefix}-${name}`)?.addEventListener('change',()=>run());};
   on('record',loadRecord);on('community',()=>loadCommunity());on('matches',()=>loadMatches());on('decisions',()=>loadDecisions());
   for(const b of document.querySelectorAll('[data-scope]'))b.addEventListener('click',()=>{scope=b.dataset.scope;playerId=null;for(const x of document.querySelectorAll('[data-scope]')){x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));}loadCommunity();shown?.('leaderboard',scope);});
@@ -248,7 +249,7 @@ export function initReports({api,state,message,notice,download,csv,loadExport,sh
   /* Only a change in the game itself matters: the board also redraws for focus, previews and waiting states. */
   let seen='';
   return {
-    show(){visible=true;return load();},hide(){visible=false;},openMatch,
+    tab:()=>tab,show(){visible=true;return load();},hide(){visible=false;},openMatch,
     /** The game moved on. Repaint only what follows it, and never under a report being written. */
     matchChanged(){
       const m=state().match,now=m?`${m.id}:${m.status}:${m.actions?.length}`:'';if(now===seen)return;seen=now;

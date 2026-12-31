@@ -138,6 +138,7 @@ Local play, native tests, offline audit, reports and local benchmarks do not req
 
 - [Architecture and trust boundaries](docs/ARCHITECTURE.md)
 - [Analytics and event dictionary](docs/ANALYTICS.md)
+- [Google Analytics on the live site](docs/GOOGLE-ANALYTICS.md)
 - [API reference](docs/API.md)
 - [Local and Cloudflare/Discord deployment](docs/DEPLOYMENT.md), including the hostname rename cutover
 - [Discord Activity](docs/ACTIVITY.md)
