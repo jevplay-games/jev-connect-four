@@ -124,4 +124,4 @@ The SQL migration is the schema of record. Foreign keys cascade account deletion
 
 ## Scope deliberately excluded
 
-No full-game perfect solver, hidden-reasoning display, Elo rating, live streaming, forced public replay sharing, cash-prize anti-cheat claim, centralized external analytics tracker or generalized multi-game plugin framework is included. Future games can reuse auth, persistence patterns, transport and event/report structures without turning this game into a framework first.
+No full-game perfect solver, hidden-reasoning display, Elo rating, live streaming, forced public replay sharing, cash-prize anti-cheat claim or generalized multi-game plugin framework is included. Future games can reuse auth, persistence patterns, transport and event/report structures without turning this game into a framework first. The live site counts visits and games with Google Analytics ([event plan](GOOGLE-ANALYTICS.md)); match records are not sent to it.

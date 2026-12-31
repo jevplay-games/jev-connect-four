@@ -102,6 +102,8 @@ The browser and application backend have **zero runtime npm dependencies**. Play
 
 ## Analytics
 
+The **Reports** view, beside Play, holds your record, community results, a match and decision explorer, a turn-by-turn Jev log, and a Jagged evidence file for a decision you think was poor. See [Reports](docs/REPORTS.md).
+
 The **Analytics** tab presents a current-match or recent-history dashboard. It includes column distributions, placement heatmaps, immediate-win conversion, missed wins, avoidable immediate losses, block rates, model/search reliability, usage, latency, and separate comparison cohorts.
 
 Every remote decision stores its prepared request before inference. Completed evidence includes the actual bounded features, candidates, pruning reasons, typed answer distributions, utilities, selected column, request/response hashes, HTTP attempts, and timings. The operator view adds aggregate daily starts, completions, interruptions, status counts, and request-error counters without returning player identities.
@@ -136,6 +138,7 @@ Local play, native tests, offline audit, reports and local benchmarks do not req
 
 - [Architecture and trust boundaries](docs/ARCHITECTURE.md)
 - [Analytics and event dictionary](docs/ANALYTICS.md)
+- [Google Analytics on the live site](docs/GOOGLE-ANALYTICS.md)
 - [API reference](docs/API.md)
 - [Local and Cloudflare/Discord deployment](docs/DEPLOYMENT.md), including the hostname rename cutover
 - [Discord Activity](docs/ACTIVITY.md)

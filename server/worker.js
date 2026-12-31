@@ -2,6 +2,7 @@ import {json,assert,HttpError,now,secureResponse,readJSON,parseIdempotency,int,h
 import {me,getSession,checkMutation,startOAuth,callbackOAuth,redeemLaunch,discordInteraction,userFor,sessionCookie} from './auth.js';
 import {one,rows,run,loadMatch,loadEvents,consumeQuota,countOperation} from './db.js';
 import {ownedMatch,viewMatch,exportMatch,createMatch,commandMatch,expireMatch} from './matches.js';
+import {reportRecord,reportMatches,reportDecisions,community} from './reports.js';
 import {leaderboard,signCursor,readCursor} from './leaderboard.js';
 import {summarize,flattenEvidence,csv,distribution} from '../public/analytics.js';
 import {auditExport} from './audit.js';
@@ -10,9 +11,16 @@ import {GAME_ID,LEGACY_GAME_ID} from '../public/rules.js';
 
 // Discord shows an Activity inside its own iframe. Only a page loaded with Discord's frame_id may be framed, and only by Discord.
 export const ACTIVITY_FRAME_ANCESTORS='frame-ancestors https://discord.com https://ptb.discord.com https://canary.discord.com';
-function allowDiscordFraming(request,response) {
+// Google Tag Manager and Analytics (public/site-tags.js), for pages outside Discord only.
+function allowGoogleTags(response) {
+  const tags='https://www.googletagmanager.com',analytics='https://*.google-analytics.com';
+  response.headers.set('Content-Security-Policy',response.headers.get('Content-Security-Policy').replace("script-src 'self'",`$& ${tags}`)
+    .replace("img-src 'self' data:",`$& ${tags} ${analytics}`).replace("connect-src 'self'",`$& ${tags} ${analytics}`));
+}
+function pagePolicy(request,response) {
   const url=new URL(request.url);
-  if(url.pathname.startsWith('/api/')||!url.searchParams.has('frame_id'))return;
+  if(url.pathname.startsWith('/api/'))return;
+  if(!url.searchParams.has('frame_id')){allowGoogleTags(response);return;}
   response.headers.delete('X-Frame-Options');
   response.headers.set('Content-Security-Policy',response.headers.get('Content-Security-Policy').replace("frame-ancestors 'none'",ACTIVITY_FRAME_ANCESTORS));
 }
@@ -136,6 +144,8 @@ export async function route(request,env) {
   if(path==='/api/analytics/me'&&request.method==='GET')return json(await userAnalytics(env,session,url));
   if(path==='/api/analytics/operator'&&request.method==='GET')return json(await operatorAnalytics(env,session));
   if(path==='/api/leaderboard'&&request.method==='GET')return json(await leaderboard(env,session,url));
+  const report={'/api/reports/record':reportRecord,'/api/reports/matches':reportMatches,'/api/reports/decisions':reportDecisions,'/api/reports/community':community}[path];
+  if(report&&request.method==='GET')return json(await report(env,session,url));
   const match=path.match(/^\/api\/matches\/([a-zA-Z0-9-]{16,64})(?:\/(commands|replay|export|analytics|telemetry))?$/);
   if(match) {
     const [,id,action]=match;
@@ -174,7 +184,7 @@ async function fetchHandler(request,env,ctx) {
     }
     if(env.DEV_LOCAL==='1'&&status===500)console.error('LOCAL_ERROR',error.stack);
   }
-  const secured=secureResponse(response);allowDiscordFraming(request,secured);secured.headers.set('Server-Timing',`app;dur=${(performance.now()-started).toFixed(1)}`);
+  const secured=secureResponse(response);pagePolicy(request,secured);secured.headers.set('Server-Timing',`app;dur=${(performance.now()-started).toFixed(1)}`);
   return secured;
 }
 export async function scheduledHandler(event,env) {
