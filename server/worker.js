@@ -2,6 +2,7 @@ import {json,assert,HttpError,now,secureResponse,readJSON,parseIdempotency,int,h
 import {me,getSession,checkMutation,startOAuth,callbackOAuth,redeemLaunch,discordInteraction,userFor,sessionCookie} from './auth.js';
 import {one,rows,run,loadMatch,loadEvents,consumeQuota,countOperation} from './db.js';
 import {ownedMatch,viewMatch,exportMatch,createMatch,commandMatch,expireMatch} from './matches.js';
+import {reportRecord,reportMatches,reportDecisions,community} from './reports.js';
 import {leaderboard,signCursor,readCursor} from './leaderboard.js';
 import {summarize,flattenEvidence,csv,distribution} from '../public/analytics.js';
 import {auditExport} from './audit.js';
@@ -136,6 +137,8 @@ export async function route(request,env) {
   if(path==='/api/analytics/me'&&request.method==='GET')return json(await userAnalytics(env,session,url));
   if(path==='/api/analytics/operator'&&request.method==='GET')return json(await operatorAnalytics(env,session));
   if(path==='/api/leaderboard'&&request.method==='GET')return json(await leaderboard(env,session,url));
+  const report={'/api/reports/record':reportRecord,'/api/reports/matches':reportMatches,'/api/reports/decisions':reportDecisions,'/api/reports/community':community}[path];
+  if(report&&request.method==='GET')return json(await report(env,session,url));
   const match=path.match(/^\/api\/matches\/([a-zA-Z0-9-]{16,64})(?:\/(commands|replay|export|analytics|telemetry))?$/);
   if(match) {
     const [,id,action]=match;

@@ -52,6 +52,16 @@ async function addMove(env,data,column,actor,decisionId=null) {
   if(after.status==='active'&&after.toMove===data.humanDisc)data.humanTurnReadyAt=now(env);
   return {type:'move.accepted',payload:move};
 }
+/** The opponent this deployment plays now, and the version that keeps its results apart from every other opponent's. */
+export async function opponentFor(env,difficulty) {
+  const config=safeConfig(env);
+  assert(/^jev-\d+\.\d+\.\d+$/.test(config.model),503,'PINNED_JEV_MODEL_REQUIRED');
+  const manifest={schemaVersion:1,rulesVersion:1,policyVersion:POLICY_VERSION,
+    difficulty,profile:profileFor(difficulty),model:config.model,inputUsdPerMillion:config.inputUsdPerMillion,outputUsdPerMillion:config.outputUsdPerMillion,
+    appVersion:config.appVersion,provider:'typesafe',remoteDecisionBudgetMs:3000,prng:'none-in-gameplay',tieOrder:[3,2,4,1,5,0,6]};
+  const {inputUsdPerMillion,outputUsdPerMillion,...opponentConfig}=manifest;
+  return {manifest,opponentVersion:(await sha256(canonical(opponentConfig))).slice(0,20)};
+}
 export async function createMatch(env,session,body,key,request) {
   const difficulty=body.difficulty||'normal';try{profileFor(difficulty);}catch{throw new HttpError(400,'INVALID_DIFFICULTY');}
   assert(body.ranked===undefined||typeof body.ranked==='boolean',400,'INVALID_RANKED_FLAG');
@@ -72,13 +82,7 @@ export async function createMatch(env,session,body,key,request) {
   const address=request?.headers.get('cf-connecting-ip')||request?.headers.get('x-local-address')||'unavailable';
   const bucket=await hmac(env.APP_SECRET,`quota:${today}:${session.user_id||address}`);
   await consumeQuota(env,bucket,'match_start',Number(session.user_id?env.USER_DAILY_MATCH_LIMIT||30:env.GUEST_DAILY_MATCH_LIMIT||3),now(env)+2*86400000);
-  const config=safeConfig(env);
-  assert(/^jev-\d+\.\d+\.\d+$/.test(config.model),503,'PINNED_JEV_MODEL_REQUIRED');
-  const profile=profileFor(difficulty),manifest={schemaVersion:1,rulesVersion:1,policyVersion:POLICY_VERSION,
-    difficulty,profile,model:config.model,inputUsdPerMillion:config.inputUsdPerMillion,outputUsdPerMillion:config.outputUsdPerMillion,
-    appVersion:config.appVersion,provider:'typesafe',remoteDecisionBudgetMs:3000,prng:'none-in-gameplay',tieOrder:[3,2,4,1,5,0,6]};
-  const {inputUsdPerMillion,outputUsdPerMillion,...opponentConfig}=manifest;
-  const opponentVersion=(await sha256(canonical(opponentConfig))).slice(0,20);
+  const {manifest,opponentVersion}=await opponentFor(env,difficulty);
   const humanDisc=ranked?1+(crypto.getRandomValues(new Uint8Array(1))[0]&1):(body.humanDisc===2?2:1);
   const state=createInitialState(),timestamp=now(env);
   const data={id:crypto.randomUUID(),userId:session.user_id||null,guestSession:session.user_id?null:session.token_hash,

@@ -1,0 +1,1176 @@
+{
+  "schema": "jevplay.jagged/1",
+  "label": "Jagged",
+  "subject": "SAMPLE DATA from a scripted fixture, not a real Jev decision",
+  "createdOn": "2026-12-22",
+  "sample": true,
+  "game": {
+    "id": "choice-four",
+    "title": "Choice Four",
+    "rules": "Four in a row on 7 columns and 6 rows. Discs fall to the lowest open row. Columns 0 to 6 run left to right.",
+    "rulesVersion": 1
+  },
+  "build": {
+    "modelRequested": "jev-1.13.0",
+    "modelReported": "jev-1.13.0",
+    "profile": "normal",
+    "policyVersion": "c4-policy-1.0.0",
+    "opponentVersion": "b94776fe43f86698bf37"
+  },
+  "position": {
+    "turn": 2,
+    "jevMovesFirst": false,
+    "key": {
+      "J": "Jev disc",
+      "H": "human disc",
+      ".": "empty"
+    },
+    "rowsTopToBottom": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "...H..."
+    ],
+    "movesSoFar": [
+      {
+        "turn": 1,
+        "by": "human",
+        "column": 3,
+        "number": 4
+      }
+    ]
+  },
+  "legalCandidates": [
+    {
+      "order": 1,
+      "column": 3,
+      "number": 4,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    },
+    {
+      "order": 2,
+      "column": 2,
+      "number": 3,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    },
+    {
+      "order": 3,
+      "column": 4,
+      "number": 5,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    },
+    {
+      "order": 4,
+      "column": 1,
+      "number": 2,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    },
+    {
+      "order": 5,
+      "column": 5,
+      "number": 6,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    },
+    {
+      "order": 6,
+      "column": 0,
+      "number": 1,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    },
+    {
+      "order": 7,
+      "column": 6,
+      "number": 7,
+      "offeredToJev": true,
+      "excludedBecause": null,
+      "searchBounds": [
+        -1,
+        1
+      ],
+      "humanWinningReplies": 0
+    }
+  ],
+  "weights": {
+    "attack": 0.5,
+    "safety": 0.5
+  },
+  "request": {
+    "requestHash": "bee37bd28d0987b57c643ebfb41dd7c94641d0501c994ae64f8a5fd456d28e3d",
+    "state": {
+      "game": "connect-four",
+      "rulesVersion": 1,
+      "perspective": "JEV",
+      "notation": {
+        "J": "JEV disc",
+        "H": "human disc",
+        ".": "empty",
+        "columns": "0 through 6 left to right",
+        "boardRows": "top to bottom",
+        "coordinateRows": "0 through 5 bottom to top"
+      },
+      "boardTopToBottom": [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        "...H..."
+      ],
+      "candidates": {
+        "c3": {
+          "id": "c3",
+          "column": 3,
+          "landingRow": 1,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            "...J...",
+            "...H..."
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              53,
+              9,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              53,
+              6,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 1,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        },
+        "c2": {
+          "id": "c2",
+          "column": 2,
+          "landingRow": 0,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            "..JH..."
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              60,
+              2,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              60,
+              4,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 0,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        },
+        "c4": {
+          "id": "c4",
+          "column": 4,
+          "landingRow": 0,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            "...HJ.."
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              60,
+              2,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              60,
+              4,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 0,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        },
+        "c1": {
+          "id": "c1",
+          "column": 1,
+          "landingRow": 0,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".J.H..."
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              60,
+              2,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              60,
+              5,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 0,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        },
+        "c5": {
+          "id": "c5",
+          "column": 5,
+          "landingRow": 0,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            "...H.J."
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              60,
+              2,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              60,
+              5,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 0,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        },
+        "c0": {
+          "id": "c0",
+          "column": 0,
+          "landingRow": 0,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            "J..H..."
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              60,
+              2,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              60,
+              6,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 0,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        },
+        "c6": {
+          "id": "c6",
+          "column": 6,
+          "landingRow": 0,
+          "boardAfterMove": [
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            ".......",
+            "...H..J"
+          ],
+          "winsImmediately": false,
+          "humanWinningReplies": [],
+          "openWindows": {
+            "self": [
+              60,
+              2,
+              0,
+              0,
+              0
+            ],
+            "opponent": [
+              60,
+              6,
+              0,
+              0,
+              0
+            ]
+          },
+          "threats": {
+            "self": [],
+            "opponent": []
+          },
+          "center": {
+            "self": 0,
+            "opponent": 1
+          },
+          "legalColumns": [
+            3,
+            2,
+            4,
+            1,
+            5,
+            0,
+            6
+          ],
+          "search": {
+            "bounds": [
+              -1,
+              1
+            ],
+            "nodes": 8,
+            "leaves": 7,
+            "cutoffs": 0,
+            "budgetExhausted": false,
+            "maxDepth": 1
+          },
+          "eligible": true,
+          "excludedReason": null
+        }
+      }
+    },
+    "questions": {
+      "c3_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c3",
+          "statePath": "candidates.c3",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c3_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c3",
+          "statePath": "candidates.c3",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      },
+      "c2_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c2",
+          "statePath": "candidates.c2",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c2_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c2",
+          "statePath": "candidates.c2",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      },
+      "c4_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c4",
+          "statePath": "candidates.c4",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c4_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c4",
+          "statePath": "candidates.c4",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      },
+      "c1_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c1",
+          "statePath": "candidates.c1",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c1_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c1",
+          "statePath": "candidates.c1",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      },
+      "c5_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c5",
+          "statePath": "candidates.c5",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c5_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c5",
+          "statePath": "candidates.c5",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      },
+      "c0_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c0",
+          "statePath": "candidates.c0",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c0_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c0",
+          "statePath": "candidates.c0",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      },
+      "c6_attack": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c6",
+          "statePath": "candidates.c6",
+          "task": "Assess JEV's future winning opportunities after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "JEV has almost no useful unblocked four-cell windows or accessible completion squares.",
+          "JEV opportunities are sparse, isolated, or depend on unavailable support.",
+          "JEV has some developing lines but no coherent supported attack.",
+          "JEV has several useful supported lines or a direct playable threat.",
+          "JEV has multiple independent playable winning threats or an already completed winning line."
+        ]
+      },
+      "c6_safety": {
+        "type": "score",
+        "instructions": {
+          "candidate": "c6",
+          "statePath": "candidates.c6",
+          "task": "Assess resistance to the human threats shown after this candidate.",
+          "perspective": "JEV",
+          "constraints": [
+            "Evaluate only this candidate and this factor using the supplied board and exact computed features.",
+            "Unsupported completion squares are not immediately playable.",
+            "A tactical interval [-1,1] is unresolved, not a proven draw or win."
+          ]
+        },
+        "criteria": [
+          "The human can win on the next move or a supplied tactical bound proves JEV loses.",
+          "The human has dangerous connected threats that are difficult for JEV to contain.",
+          "The supplied evidence is balanced or insufficient to establish safety.",
+          "The human has limited immediate threats and JEV retains useful defensive access.",
+          "JEV has already won or supplied tactical evidence proves a JEV win despite human replies."
+        ]
+      }
+    }
+  },
+  "answers": {
+    "c3_attack": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c3_safety": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c2_attack": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c2_safety": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c4_attack": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c4_safety": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c1_attack": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c1_safety": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c5_attack": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c5_safety": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c0_attack": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c0_safety": {
+      "score": 1.9000000000000001,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0.1,
+        0.9,
+        0,
+        0
+      ]
+    },
+    "c6_attack": {
+      "score": 3.9000000000000004,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0,
+        0,
+        0.1,
+        0.9
+      ]
+    },
+    "c6_safety": {
+      "score": 3.9000000000000004,
+      "confidence": 0.9,
+      "probabilities": [
+        0,
+        0,
+        0,
+        0.1,
+        0.9
+      ]
+    }
+  },
+  "decision": {
+    "source": "jev",
+    "proposed": {
+      "column": 6,
+      "number": 7
+    },
+    "played": {
+      "column": 6,
+      "number": 7
+    },
+    "overridden": false,
+    "selectionRule": "Highest weighted sum of Jev’s factor scores. Ties go to the column nearest the center.",
+    "utilities": [
+      {
+        "column": 3,
+        "number": 4,
+        "utility": 0.475
+      },
+      {
+        "column": 2,
+        "number": 3,
+        "utility": 0.475
+      },
+      {
+        "column": 4,
+        "number": 5,
+        "utility": 0.475
+      },
+      {
+        "column": 1,
+        "number": 2,
+        "utility": 0.475
+      },
+      {
+        "column": 5,
+        "number": 6,
+        "utility": 0.475
+      },
+      {
+        "column": 0,
+        "number": 1,
+        "utility": 0.475
+      },
+      {
+        "column": 6,
+        "number": 7,
+        "utility": 0.975
+      }
+    ],
+    "leadOverSecond": 0.5,
+    "meanConfidence": 0.9
+  },
+  "timing": {
+    "latencyMs": 2.380071999999984,
+    "attempts": [
+      {
+        "attempt": 1,
+        "httpStatus": 200,
+        "latencyMs": 2.1600079999999764,
+        "result": "valid"
+      }
+    ]
+  },
+  "usage": {
+    "inputTokens": 100,
+    "outputTokens": 10
+  },
+  "tactics": {
+    "method": "immediate tactical facts computed by the rules engine, not an exact solution",
+    "missedImmediateWin": false,
+    "allowedAvoidableWin": false,
+    "opponentThreatsBefore": [],
+    "winningRepliesAllowed": []
+  },
+  "outcome": {
+    "matchStatus": "completed",
+    "jevResult": "win",
+    "ending": "board",
+    "totalTurns": 8,
+    "continuation": [
+      {
+        "turn": 2,
+        "column": 6,
+        "number": 7,
+        "by": "model"
+      },
+      {
+        "turn": 3,
+        "column": 3,
+        "number": 4,
+        "by": "human"
+      },
+      {
+        "turn": 4,
+        "column": 6,
+        "number": 7,
+        "by": "model"
+      },
+      {
+        "turn": 5,
+        "column": 2,
+        "number": 3,
+        "by": "human"
+      },
+      {
+        "turn": 6,
+        "column": 6,
+        "number": 7,
+        "by": "model"
+      },
+      {
+        "turn": 7,
+        "column": 3,
+        "number": 4,
+        "by": "human"
+      },
+      {
+        "turn": 8,
+        "column": 6,
+        "number": 7,
+        "by": "tactical"
+      }
+    ]
+  },
+  "player": {
+    "expected": {
+      "column": 3,
+      "number": 4,
+      "offeredToJev": true
+    },
+    "reason": "An edge reply gives up the center, where most lines of four cross."
+  },
+  "missing": [
+    "reasoning: Jev returns scores and probabilities only",
+    "exact best play: only immediate tactics and bounded search are computed"
+  ]
+}

@@ -24,7 +24,7 @@ async function openPage({width=1440,height=1100,reducedMotion='no-preference',se
     const get=name=>readFile(resolve(root,'public',name),'utf8');
     const bundle=async names=>(await Promise.all(names.map(get))).join('\n').replace(/^import .*?;\n/gm,'').replace(/\bexport (?=(?:const|function|async function|class))/g,'');
     const workerSource=await bundle(['rules.js','policy.js','fallback-worker.js']);
-    let app=await bundle(['rules.js','policy.js','analytics.js','app.js']);
+    let app=await bundle(['rules.js','policy.js','analytics.js','questions.js','jevlog.js','reports.js','app.js']);
     app=app.replace("new Worker('/fallback-worker.js',{type:'module'})",`new Worker(URL.createObjectURL(new Blob([${JSON.stringify(workerSource)}],{type:'text/javascript'})))`);
     const mock=`const memoryStore=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>memoryStore.get(k)??null,setItem:(k,v)=>memoryStore.set(k,String(v)),removeItem:k=>memoryStore.delete(k)}});
       window.fetch=async(path,init)=>{
@@ -65,12 +65,27 @@ test('mobile has no horizontal overflow and controls remain operable',async()=>{
 });
 test('analytics uses actual local observations, not invented model usage',async()=>{
   const {page,context,errors}=await openPage();await page.locator('#new-game').click();await page.locator('.column-button[data-column="3"]').click();
-  await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');await page.locator('[data-page="analytics"]').click();
+  await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');await page.locator('[data-page="reports"]:visible').first().click();await page.locator('#tab-analysis').click();
   await page.waitForFunction(()=>document.querySelector('#analytics-kpis').children.length===4);
   assert.match(await page.locator('#analytics-coverage').textContent(),/Local practice measurements/);
   assert.match(await page.locator('#audit-badge').textContent(),/NOT VERIFIED/);
   assert.equal(await page.locator('#heatmap .heat-cell').count(),42);
   assert.deepEqual(errors,[]);await page.screenshot({path:resolve(root,'test-results','analytics.png'),fullPage:true});await context.close();
+});
+test('Reports is its own view, fits a phone and gives the same game back',async()=>{
+  for(const width of [390,1280]){
+    const {page,context,errors}=await openPage({width,height:844});await page.locator('#new-game').click();await page.locator('.column-button[data-column="3"]').click();
+    await page.waitForFunction(()=>document.querySelector('#move-count').textContent==='02');
+    const reports=page.locator('[data-page="reports"]:visible');assert.equal(await reports.count(),1,`one visible Reports control at ${width}px`);
+    await page.evaluate(()=>scrollTo(0,0));const board=await page.locator('#board').boundingBox();assert.ok((await reports.boundingBox()).y<board.y,'Reports sits above the board');assert.ok(board.y+board.height<=844,`the whole board shows at once at ${width}px`);await page.evaluate(()=>scrollTo(0,0));await reports.click();
+    assert.equal(await page.locator('#board').isVisible(),false);await page.keyboard.press('4');
+    await page.locator('#tab-record').focus();for(const id of ['community','matches','decisions','log']){await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.id),`tab-${id}`);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${id} fits ${width}px`);}
+    await page.waitForFunction(()=>document.querySelectorAll('#log-turns li').length===2);await page.locator('#log-turns button').nth(1).click();assert.match(await page.locator('#log-detail').innerText(),/Jev was not involved/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.ok((await page.locator('#tab-log').boundingBox()).height>=44);
+    await page.screenshot({path:resolve(root,'test-results',`reports-log-${width}.png`),fullPage:true});
+    await page.locator('[data-page="play"]:visible').first().click();assert.equal(await page.locator('#board').isVisible(),true);assert.equal(await page.locator('#move-count').textContent(),'02');
+    assert.deepEqual(errors,[]);await context.close();
+  }
 });
 test('replay slider reconstructs prior positions without changing match',async()=>{
   const {page,context,errors}=await openPage();await page.locator('#new-game').click();await page.locator('.column-button[data-column="1"]').click();
@@ -122,9 +137,12 @@ async function fixturePage(initial,options={}){
     }
     await page.route('**/api/me',async route=>{if(route.request().method()!=='GET')return route.continue();const n=++fixture.meGets;
       if(n<=(options.holdMe||0)){const answer=await new Promise(resolveMe=>{fixture.heldMe[n]=resolveMe;});return route.fulfill({status:answer.status||200,json:answer.body});}
-      return route.fulfill({json:fixture.me});});
+      return route.fulfill({status:fixture.meStatus||200,json:fixture.meStatus?{error:'UNAVAILABLE'}:fixture.me});});
     await page.route('**/api/context/redeem',route=>{fixture.redeems.push({csrf:route.request().headers()['x-csrf-token'],meGets:fixture.meGets});return route.fulfill({json:{requiresLogin:false}});});
     await page.route(/\/api\/matches(\/|\?|$)/,async route=>{const request=route.request(),path=new URL(request.url()).pathname;
+      if(shaped&&options.hideStart&&request.method()==='POST'&&path==='/api/matches'){// The real handler commits the match; the page is told 503.
+        fixture.posts.push(request.postDataJSON());fixture.me={...fixture.me,activeMatchId:(await shaped.create({ranked:false})).id};
+        if(options.hideStart==='and identity')fixture.meStatus=503;return route.fulfill({status:503,json:{error:'UNAVAILABLE'}});}
       if(shaped){if(request.method()==='POST'&&path==='/api/matches')fixture.posts.push(request.postDataJSON());return shaped.handle(route);}
       if(request.method()!=='POST'||path!=='/api/matches')return route.continue();
       fixture.posts.push(request.postDataJSON());if(fixture.posts.length===1&&hold)await hold;return route.fulfill({status:503,json:{error:'JEV_NOT_CONFIGURED'}});});
@@ -321,6 +339,20 @@ test('fixture (server-shaped): an ordinary unranked start succeeds for a guest a
   assert.equal(await page.locator('#turn-label').textContent(),'Your turn');assert.ok(await columnsEnabled(page)>0);
   await playsOneMove(page,shaped);
   assert.deepEqual(errors,[]);await context.close();shaped.close();
+});
+test('fixture (server-shaped): a start that was committed but answered 503 is rejoined, and is left alone while the identity check fails too',real,async()=>{
+  const stored=page=>page.evaluate(()=>localStorage.getItem('c4-local-history'));
+  const {page,context,fixture,errors}=await fixturePage(meFixture(),{serverShaped:{user:false},hideStart:true});
+  await page.waitForFunction(()=>document.getElementById('turn-label').textContent==='Your turn'&&!document.getElementById('new-game').disabled);
+  assert.equal(await page.locator('#verification-badge').textContent(),'SERVER PRACTICE');assert.equal(await stored(page),null,'no local game covers it');
+  assert.equal(fixture.posts.length,1);await playsOneMove(page,fixture.shaped);assert.deepEqual(errors,[]);await context.close();fixture.shaped.close();
+  const failing=await fixturePage(meFixture(),{serverShaped:{user:false},hideStart:'and identity'});
+  await failing.page.waitForFunction(()=>document.getElementById('notice').textContent.includes('may have started your match')&&!document.getElementById('new-game').disabled);
+  assert.equal(await stored(failing.page),null);assert.equal(failing.fixture.posts.length,1);
+  failing.fixture.meStatus=0;await failing.page.reload();
+  await failing.page.waitForFunction(()=>document.getElementById('verification-badge').textContent==='SERVER PRACTICE'&&document.getElementById('turn-label').textContent==='Your turn');
+  assert.equal(failing.fixture.posts.length,1,'the reload rejoined it without a second start');
+  assert.deepEqual(failing.errors,[]);await failing.context.close();failing.fixture.shaped.close();
 });
 // F3 (Astra c4-review-02): the first /api/me is held while the tab is returned to. /api/me is never in flight twice (a cookie-less request makes the server
 // create a session with its own Set-Cookie and CSRF token), so the second request is sent only after the first is answered, and startup waits for the newest one.
